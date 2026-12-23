@@ -1,0 +1,363 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Golden Mic</title><style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#382b19,#100e13 55%);color:#fff;font:16px system-ui;min-height:100vh}main{max-width:760px;margin:auto;padding:24px}header{text-align:center;padding:24px}h1{font-size:clamp(32px,7vw,60px);color:#edc66c;margin:8px 0;letter-spacing:3px}small,label{color:#c9bba6}section{background:#1e1a23;border:1px solid #4a3b2a;border-radius:18px;padding:20px;margin:14px 0}input,select,textarea,button{font:inherit;border-radius:9px;padding:12px;border:1px solid #66543b;background:#302934;color:white;max-width:100%}button{cursor:pointer;background:#e9c36b;color:#20170b;font-weight:750}button:disabled{opacity:.4}button.alt{background:#302934;color:#fff}textarea{width:100%}label{display:block;margin:12px 0 5px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}.grid select{width:100%}.stage{text-align:center;min-height:170px;display:grid;place-content:center}h2{color:#edc66c}a{color:#edc66c}#people span{display:inline-block;padding:7px 10px;margin:4px;background:#332b39;border-radius:20px}.done{opacity:.45;text-decoration:line-through}.flash{animation:reveal .6s ease-out}@keyframes reveal{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}[hidden]{display:none!important}#msg{color:#ffce87}button{margin:4px 0}footer{text-align:center;color:#aaa;font-size:13px}</style><main><header><div style="font-size:48px">🎙️</div><small>YOUR SONG. YOUR STAGE.</small><h1>THE GOLDEN MIC</h1><small>PLAYABLE PROTOTYPE • V2</small></header><section><h2>1. Set up your party</h2><label>Guest names (one per line or comma separated)</label><textarea id="names" rows="3" placeholder="Sam, Alex, Jess"></textarea><button id="add">Add guests</button><div id="people"></div><label>Custom songs — one per line: Song | Artist | Genre | Solo or Duet | Decade | Difficulty</label><textarea id="custom" rows="3" placeholder="Song title | Artist | Pop | Solo"></textarea><input type="file" id="file" accept=".txt,.csv"><button id="import">Add custom songs</button><label>Song library</label><select id="library"><option>Built-in</option><option>Custom</option><option>Combined</option></select><p id="count"></p></section><section><h2>2. Choose your game</h2><div class="grid"><div><label>Game style</label><select id="mode"><option>Party</option><option>Competition</option><option>Mystery</option></select></div><div><label>Performers</label><select id="selection"><option>Random</option><option>Volunteer</option></select></div><div><label>Performance</label><select id="act"><option>Solo</option><option>Duet</option><option>Group</option></select></div><div><label>Genre</label><select id="genre"></select></div></div><div class="grid"><div><label>Decade</label><select id="decade"><option>All</option><option>1960s</option><option>1970s</option><option>1980s</option><option>1990s</option><option>2000s</option><option>2010s</option><option>2020s</option><option>Unclassified</option></select></div><div><label>Difficulty</label><select id="difficulty"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option><option>Unclassified</option></select></div></div><div id="vol" hidden><label>Choose eligible volunteers (select the required number)</label><div id="choices"></div></div><p id="rotation"></p><button id="draw" style="width:100%">DRAW PERFORMANCE</button><p id="msg" role="status"></p></section><section class="stage" id="stage"><small>THE STAGE IS YOURS</small><h2>Ready to sing?</h2></section><section id="actions" hidden><a id="youtube" target="_blank" rel="noopener">Find karaoke version on YouTube ↗</a><p><small>Play on YouTube or use your own karaoke machine.</small></p><label>Optional: paste a YouTube video link to play here</label><input id="videoUrl" placeholder="https://www.youtube.com/watch?v=…" style="width:100%"><button class="alt" id="loadVideo">Load video</button><button class="alt" id="closeVideo">Close player</button><div id="video" hidden></div><div id="scorebox" hidden><label>Host score out of 30</label><input id="score" type="number" min="0" max="30" step="0.1" value="20"></div><button id="complete">Complete performance</button> <button class="alt" id="pass">Pass / redraw</button></section><section><h2>Performance history</h2><div id="history"></div><h2 id="leaderTitle" hidden>Leaderboard</h2><div id="leader"></div><button class="alt" id="reset">Reset night</button></section><footer>Local prototype • QR multiplayer is not connected. Embedded playback requires an embeddable YouTube video and may require web hosting.</footer></main><script>
+const raw=`Don't Stop Me Now|Queen|Rock
+Bohemian Rhapsody|Queen|Rock
+We Will Rock You|Queen|Rock
+Somebody to Love|Queen|Rock
+Livin' on a Prayer|Bon Jovi|Rock
+You Give Love a Bad Name|Bon Jovi|Rock
+Mr. Brightside|The Killers|Rock
+Wonderwall|Oasis|Rock
+Sweet Caroline|Neil Diamond|Pop
+Unwritten|Natasha Bedingfield|Pop
+Shake It Off|Taylor Swift|Pop
+Love Story|Taylor Swift|Pop
+Cruel Summer|Taylor Swift|Pop
+Flowers|Miley Cyrus|Pop
+Party in the USA|Miley Cyrus|Pop
+As It Was|Harry Styles|Pop
+Watermelon Sugar|Harry Styles|Pop
+Since U Been Gone|Kelly Clarkson|Pop
+Roar|Katy Perry|Pop
+Firework|Katy Perry|Pop
+Dancing Queen|ABBA|Disco
+Mamma Mia|ABBA|Disco
+Gimme! Gimme! Gimme!|ABBA|Disco
+I Will Survive|Gloria Gaynor|Disco
+Stayin' Alive|Bee Gees|Disco
+Murder on the Dancefloor|Sophie Ellis-Bextor|Disco
+September|Earth Wind & Fire|Disco
+Take Me Home Country Roads|John Denver|Country
+Jolene|Dolly Parton|Country
+Man! I Feel Like a Woman!|Shania Twain|Country
+Before He Cheats|Carrie Underwood|Country
+Friends in Low Places|Garth Brooks|Country
+Someone Like You|Adele|Ballads
+Hello|Adele|Ballads
+Someone You Loved|Lewis Capaldi|Ballads
+Bruises|Lewis Capaldi|Ballads
+I Will Always Love You|Whitney Houston|Ballads
+My Heart Will Go On|Celine Dion|Ballads
+Angels|Robbie Williams|Ballads
+Let It Go|Idina Menzel|Musicals
+Defying Gravity|Wicked|Musicals
+Part of Your World|The Little Mermaid|Musicals
+Go the Distance|Hercules|Musicals
+A Whole New World|Aladdin|Musicals|Duet
+Breaking Free|High School Musical|Musicals|Duet
+Summer Nights|Grease|Musicals|Duet
+You're the One That I Want|Grease|Musicals|Duet
+Shallow|Lady Gaga & Bradley Cooper|Ballads|Duet
+Don't Go Breaking My Heart|Elton John & Kiki Dee|Pop|Duet
+Islands in the Stream|Kenny Rogers & Dolly Parton|Country|Duet
+Need You Now|Lady A|Country|Duet
+Under Pressure|Queen & David Bowie|Rock|Duet
+The Boy Is Mine|Brandy & Monica|R&B|Duet
+Ain't No Mountain High Enough|Marvin Gaye & Tammi Terrell|R&B|Duet
+Endless Love|Diana Ross & Lionel Richie|Ballads|Duet
+I Want It That Way|Backstreet Boys|Pop
+No Scrubs|TLC|R&B
+Respect|Aretha Franklin|R&B
+Ain't Nobody|Chaka Khan|R&B
+Yeah!|Usher|R&B
+Complicated|Avril Lavigne|Pop Punk
+Sk8er Boi|Avril Lavigne|Pop Punk
+All the Small Things|Blink-182|Pop Punk
+Welcome to the Black Parade|My Chemical Romance|Pop Punk
+I'm Just a Kid|Simple Plan|Pop Punk
+In the End|Linkin Park|Rock
+Down Under|Men at Work|Australian
+You're the Voice|John Farnham|Australian
+Khe Sanh|Cold Chisel|Australian
+Never Tear Us Apart|INXS|Australian
+The Horses|Daryl Braithwaite|Australian
+Absolutely Everybody|Vanessa Amorosi|Australian
+Shut Up and Dance|Walk the Moon|Pop
+Some Nights|fun.|Pop
+Pink Pony Club|Chappell Roan|Pop
+Good Luck Babe!|Chappell Roan|Pop
+Hot to Go!|Chappell Roan|Pop
+Killer Queen|Queen|Rock|Solo|1970s|Hard
+We Are the Champions|Queen|Rock|Solo|1970s|Hard
+You're My Best Friend|Queen|Rock|Solo|1970s|Hard
+Bicycle Race|Queen|Rock|Solo|1970s|Hard
+Waterloo|ABBA|Disco|Solo|1970s|Medium
+Take a Chance on Me|ABBA|Disco|Solo|1970s|Medium
+Knowing Me Knowing You|ABBA|Disco|Solo|1970s|Medium
+Fernando|ABBA|Disco|Solo|1970s|Medium
+SOS|ABBA|Disco|Solo|1970s|Medium
+Money Money Money|ABBA|Disco|Solo|1970s|Medium
+Voulez-Vous|ABBA|Disco|Solo|1970s|Medium
+Chiquitita|ABBA|Disco|Solo|1970s|Medium
+The Winner Takes It All|ABBA|Pop|Solo|1980s|Medium
+Super Trouper|ABBA|Pop|Solo|1980s|Medium
+Lay All Your Love on Me|ABBA|Pop|Solo|1980s|Medium
+Rocket Man|Elton John|Pop|Solo|1970s|Medium
+Tiny Dancer|Elton John|Pop|Solo|1970s|Medium
+Your Song|Elton John|Pop|Solo|1970s|Medium
+Crocodile Rock|Elton John|Pop|Solo|1970s|Medium
+Bennie and the Jets|Elton John|Pop|Solo|1970s|Medium
+Goodbye Yellow Brick Road|Elton John|Pop|Solo|1970s|Medium
+Piano Man|Billy Joel|Pop|Solo|1970s|Medium
+Just the Way You Are|Billy Joel|Pop|Solo|1970s|Medium
+My Life|Billy Joel|Pop|Solo|1970s|Medium
+Only the Good Die Young|Billy Joel|Pop|Solo|1970s|Medium
+Uptown Girl|Billy Joel|Pop|Solo|1980s|Medium
+We Didn't Start the Fire|Billy Joel|Pop|Solo|1980s|Medium
+The Longest Time|Billy Joel|Pop|Solo|1980s|Medium
+Dreams|Fleetwood Mac|Rock|Solo|1970s|Medium
+Go Your Own Way|Fleetwood Mac|Rock|Solo|1970s|Medium
+Don't Stop|Fleetwood Mac|Rock|Solo|1970s|Medium
+Rhiannon|Fleetwood Mac|Rock|Solo|1970s|Medium
+The Chain|Fleetwood Mac|Rock|Solo|1970s|Medium
+Hey Jude|The Beatles|Rock|Solo|1960s|Easy
+Yesterday|The Beatles|Rock|Solo|1960s|Easy
+Help!|The Beatles|Rock|Solo|1960s|Easy
+Come Together|The Beatles|Rock|Solo|1960s|Easy
+All You Need Is Love|The Beatles|Rock|Solo|1960s|Easy
+Twist and Shout|The Beatles|Rock|Solo|1960s|Easy
+Here Comes the Sun|The Beatles|Rock|Solo|1960s|Easy
+Let It Be|The Beatles|Rock|Solo|1970s|Easy
+Billie Jean|Michael Jackson|Pop|Solo|1980s|Hard
+Beat It|Michael Jackson|Pop|Solo|1980s|Hard
+Thriller|Michael Jackson|Pop|Solo|1980s|Hard
+Man in the Mirror|Michael Jackson|Pop|Solo|1980s|Hard
+Bad|Michael Jackson|Pop|Solo|1980s|Hard
+Smooth Criminal|Michael Jackson|Pop|Solo|1980s|Hard
+Like a Prayer|Madonna|Pop|Solo|1980s|Medium
+Like a Virgin|Madonna|Pop|Solo|1980s|Medium
+Material Girl|Madonna|Pop|Solo|1980s|Medium
+Holiday|Madonna|Pop|Solo|1980s|Medium
+Into the Groove|Madonna|Pop|Solo|1980s|Medium
+Papa Don't Preach|Madonna|Pop|Solo|1980s|Medium
+I Wanna Dance with Somebody|Whitney Houston|Pop|Solo|1980s|Hard
+How Will I Know|Whitney Houston|Pop|Solo|1980s|Hard
+Saving All My Love for You|Whitney Houston|Pop|Solo|1980s|Hard
+Greatest Love of All|Whitney Houston|Pop|Solo|1980s|Hard
+Girls Just Want to Have Fun|Cyndi Lauper|Pop|Solo|1980s|Medium
+Time After Time|Cyndi Lauper|Pop|Solo|1980s|Medium
+True Colors|Cyndi Lauper|Pop|Solo|1980s|Medium
+The Best|Tina Turner|Rock|Solo|1980s|Hard
+What's Love Got to Do with It|Tina Turner|Rock|Solo|1980s|Hard
+Private Dancer|Tina Turner|Rock|Solo|1980s|Hard
+Summer of '69|Bryan Adams|Rock|Solo|1980s|Medium
+Heaven|Bryan Adams|Rock|Solo|1980s|Medium
+Run to You|Bryan Adams|Rock|Solo|1980s|Medium
+Always|Bon Jovi|Rock|Solo|1990s|Hard
+Bed of Roses|Bon Jovi|Rock|Solo|1990s|Hard
+It's My Life|Bon Jovi|Rock|Solo|2000s|Medium
+Don't Stop Believin'|Journey|Rock|Solo|1980s|Hard
+Open Arms|Journey|Rock|Solo|1980s|Hard
+Separate Ways|Journey|Rock|Solo|1980s|Hard
+Africa|Toto|Rock|Solo|1980s|Medium
+Rosanna|Toto|Rock|Solo|1980s|Medium
+Hotel California|Eagles|Rock|Solo|1970s|Medium
+Take It Easy|Eagles|Rock|Solo|1970s|Medium
+Desperado|Eagles|Rock|Solo|1970s|Medium
+Lyin' Eyes|Eagles|Rock|Solo|1970s|Medium
+I Don't Want to Miss a Thing|Aerosmith|Rock|Solo|1990s|Hard
+Crazy|Aerosmith|Rock|Solo|1990s|Hard
+Cryin'|Aerosmith|Rock|Solo|1990s|Hard
+Amazing|Aerosmith|Rock|Solo|1990s|Hard
+Don't Look Back in Anger|Oasis|Rock|Solo|1990s|Medium
+Champagne Supernova|Oasis|Rock|Solo|1990s|Medium
+Live Forever|Oasis|Rock|Solo|1990s|Medium
+Wannabe|Spice Girls|Pop|Solo|1990s|Easy
+Say You'll Be There|Spice Girls|Pop|Solo|1990s|Easy
+Spice Up Your Life|Spice Girls|Pop|Solo|1990s|Easy
+Stop|Spice Girls|Pop|Solo|1990s|Easy
+2 Become 1|Spice Girls|Pop|Solo|1990s|Easy
+Everybody (Backstreet's Back)|Backstreet Boys|Pop|Solo|1990s|Medium
+As Long as You Love Me|Backstreet Boys|Pop|Solo|1990s|Medium
+Larger Than Life|Backstreet Boys|Pop|Solo|1990s|Medium
+...Baby One More Time|Britney Spears|Pop|Solo|1990s|Medium
+Sometimes|Britney Spears|Pop|Solo|1990s|Medium
+(You Drive Me) Crazy|Britney Spears|Pop|Solo|1990s|Medium
+Oops!... I Did It Again|Britney Spears|Pop|Solo|2000s|Medium
+Toxic|Britney Spears|Pop|Solo|2000s|Medium
+Stronger|Britney Spears|Pop|Solo|2000s|Medium
+Lucky|Britney Spears|Pop|Solo|2000s|Medium
+Beautiful|Christina Aguilera|Pop|Solo|2000s|Hard
+Fighter|Christina Aguilera|Pop|Solo|2000s|Hard
+Ain't No Other Man|Christina Aguilera|Pop|Solo|2000s|Hard
+Because of You|Kelly Clarkson|Pop|Solo|2000s|Hard
+Behind These Hazel Eyes|Kelly Clarkson|Pop|Solo|2000s|Hard
+Breakaway|Kelly Clarkson|Pop|Solo|2000s|Hard
+My Life Would Suck Without You|Kelly Clarkson|Pop|Solo|2000s|Hard
+So What|Pink|Pop|Solo|2000s|Medium
+Who Knew|Pink|Pop|Solo|2000s|Medium
+Just Like a Pill|Pink|Pop|Solo|2000s|Medium
+Get the Party Started|Pink|Pop|Solo|2000s|Medium
+Please Don't Leave Me|Pink|Pop|Solo|2000s|Medium
+Try|Pink|Pop|Solo|2010s|Hard
+Raise Your Glass|Pink|Pop|Solo|2010s|Hard
+What About Us|Pink|Pop|Solo|2010s|Hard
+Poker Face|Lady Gaga|Pop|Solo|2000s|Medium
+Just Dance|Lady Gaga|Pop|Solo|2000s|Medium
+Paparazzi|Lady Gaga|Pop|Solo|2000s|Medium
+Bad Romance|Lady Gaga|Pop|Solo|2000s|Medium
+Born This Way|Lady Gaga|Pop|Solo|2010s|Hard
+The Edge of Glory|Lady Gaga|Pop|Solo|2010s|Hard
+Million Reasons|Lady Gaga|Pop|Solo|2010s|Hard
+Teenage Dream|Katy Perry|Pop|Solo|2010s|Medium
+California Gurls|Katy Perry|Pop|Solo|2010s|Medium
+Last Friday Night|Katy Perry|Pop|Solo|2010s|Medium
+Dark Horse|Katy Perry|Pop|Solo|2010s|Medium
+Wide Awake|Katy Perry|Pop|Solo|2010s|Medium
+Blank Space|Taylor Swift|Pop|Solo|2010s|Medium
+Style|Taylor Swift|Pop|Solo|2010s|Medium
+You Belong with Me|Taylor Swift|Pop|Solo|2010s|Medium
+We Are Never Ever Getting Back Together|Taylor Swift|Pop|Solo|2010s|Medium
+I Knew You Were Trouble|Taylor Swift|Pop|Solo|2010s|Medium
+Wildest Dreams|Taylor Swift|Pop|Solo|2010s|Medium
+Delicate|Taylor Swift|Pop|Solo|2010s|Medium
+Anti-Hero|Taylor Swift|Pop|Solo|2020s|Medium
+Cardigan|Taylor Swift|Pop|Solo|2020s|Medium
+Lavender Haze|Taylor Swift|Pop|Solo|2020s|Medium
+Fortnight|Taylor Swift|Pop|Solo|2020s|Medium
+Perfect|Ed Sheeran|Pop|Solo|2010s|Medium
+Thinking Out Loud|Ed Sheeran|Pop|Solo|2010s|Medium
+Shape of You|Ed Sheeran|Pop|Solo|2010s|Medium
+Photograph|Ed Sheeran|Pop|Solo|2010s|Medium
+Castle on the Hill|Ed Sheeran|Pop|Solo|2010s|Medium
+The A Team|Ed Sheeran|Pop|Solo|2010s|Medium
+Just the Way You Are|Bruno Mars|Pop|Solo|2010s|Hard
+Grenade|Bruno Mars|Pop|Solo|2010s|Hard
+Locked Out of Heaven|Bruno Mars|Pop|Solo|2010s|Hard
+When I Was Your Man|Bruno Mars|Pop|Solo|2010s|Hard
+Treasure|Bruno Mars|Pop|Solo|2010s|Hard
+24K Magic|Bruno Mars|Pop|Solo|2010s|Hard
+Rolling in the Deep|Adele|Ballads|Solo|2010s|Hard
+Set Fire to the Rain|Adele|Ballads|Solo|2010s|Hard
+Skyfall|Adele|Ballads|Solo|2010s|Hard
+When We Were Young|Adele|Ballads|Solo|2010s|Hard
+All I Ask|Adele|Ballads|Solo|2010s|Hard
+Easy on Me|Adele|Ballads|Solo|2020s|Hard
+Before You Go|Lewis Capaldi|Ballads|Solo|2020s|Hard
+Forget Me|Lewis Capaldi|Ballads|Solo|2020s|Hard
+Wish You the Best|Lewis Capaldi|Ballads|Solo|2020s|Hard
+Sign of the Times|Harry Styles|Pop|Solo|2010s|Medium
+Adore You|Harry Styles|Pop|Solo|2010s|Medium
+Lights Up|Harry Styles|Pop|Solo|2010s|Medium
+Late Night Talking|Harry Styles|Pop|Solo|2020s|Medium
+Satellite|Harry Styles|Pop|Solo|2020s|Medium
+What Makes You Beautiful|One Direction|Pop|Solo|2010s|Medium
+Story of My Life|One Direction|Pop|Solo|2010s|Medium
+Drag Me Down|One Direction|Pop|Solo|2010s|Medium
+Best Song Ever|One Direction|Pop|Solo|2010s|Medium
+Night Changes|One Direction|Pop|Solo|2010s|Medium
+Somebody Told Me|The Killers|Rock|Solo|2000s|Medium
+When You Were Young|The Killers|Rock|Solo|2000s|Medium
+Human|The Killers|Rock|Solo|2000s|Medium
+All These Things That I've Done|The Killers|Rock|Solo|2000s|Medium
+American Idiot|Green Day|Pop Punk|Solo|2000s|Medium
+Boulevard of Broken Dreams|Green Day|Pop Punk|Solo|2000s|Medium
+Wake Me Up When September Ends|Green Day|Pop Punk|Solo|2000s|Medium
+Holiday|Green Day|Pop Punk|Solo|2000s|Medium
+Basket Case|Green Day|Pop Punk|Solo|1990s|Medium
+Good Riddance (Time of Your Life)|Green Day|Pop Punk|Solo|1990s|Medium
+When I Come Around|Green Day|Pop Punk|Solo|1990s|Medium
+First Date|Blink-182|Pop Punk|Solo|2000s|Medium
+The Rock Show|Blink-182|Pop Punk|Solo|2000s|Medium
+I Miss You|Blink-182|Pop Punk|Solo|2000s|Medium
+Perfect|Simple Plan|Pop Punk|Solo|2000s|Medium
+Welcome to My Life|Simple Plan|Pop Punk|Solo|2000s|Medium
+I'd Do Anything|Simple Plan|Pop Punk|Solo|2000s|Medium
+Addicted|Simple Plan|Pop Punk|Solo|2000s|Medium
+Numb|Linkin Park|Rock|Solo|2000s|Hard
+What I've Done|Linkin Park|Rock|Solo|2000s|Hard
+Breaking the Habit|Linkin Park|Rock|Solo|2000s|Hard
+Crawling|Linkin Park|Rock|Solo|2000s|Hard
+New Divide|Linkin Park|Rock|Solo|2000s|Hard
+Misery Business|Paramore|Pop Punk|Solo|2000s|Hard
+Decode|Paramore|Pop Punk|Solo|2000s|Hard
+That's What You Get|Paramore|Pop Punk|Solo|2000s|Hard
+The Only Exception|Paramore|Pop Punk|Solo|2000s|Hard
+9 to 5|Dolly Parton|Country|Solo|1980s|Medium
+You're Still the One|Shania Twain|Country|Solo|1990s|Medium
+That Don't Impress Me Much|Shania Twain|Country|Solo|1990s|Medium
+From This Moment On|Shania Twain|Country|Solo|1990s|Medium
+Any Man of Mine|Shania Twain|Country|Solo|1990s|Medium
+Ring of Fire|Johnny Cash|Country|Solo|1960s|Easy
+Folsom Prison Blues|Johnny Cash|Country|Solo|1960s|Easy
+The Gambler|Kenny Rogers|Country|Solo|1970s|Easy
+Lucille|Kenny Rogers|Country|Solo|1970s|Easy
+Beautiful Crazy|Luke Combs|Country|Solo|2010s|Medium
+Hurricane|Luke Combs|Country|Solo|2010s|Medium
+When It Rains It Pours|Luke Combs|Country|Solo|2010s|Medium
+Tennessee Whiskey|Chris Stapleton|Country|Solo|2010s|Hard
+Broken Halos|Chris Stapleton|Country|Solo|2010s|Hard
+Need You Tonight|INXS|Australian|Solo|1980s|Medium
+New Sensation|INXS|Australian|Solo|1980s|Medium
+Original Sin|INXS|Australian|Solo|1980s|Medium
+Don't Change|INXS|Australian|Solo|1980s|Medium
+Flame Trees|Cold Chisel|Australian|Solo|1980s|Medium
+Bow River|Cold Chisel|Australian|Solo|1980s|Medium
+When the War Is Over|Cold Chisel|Australian|Solo|1980s|Medium
+Pressure Down|John Farnham|Australian|Solo|1980s|Hard
+Age of Reason|John Farnham|Australian|Solo|1980s|Hard
+Two Strong Hearts|John Farnham|Australian|Solo|1980s|Hard
+Don't Dream It's Over|Crowded House|Australian|Solo|1980s|Medium
+Something So Strong|Crowded House|Australian|Solo|1980s|Medium
+Weather with You|Crowded House|Australian|Solo|1990s|Medium
+Fall at Your Feet|Crowded House|Australian|Solo|1990s|Medium
+Can't Get You Out of My Head|Kylie Minogue|Australian|Solo|2000s|Medium
+Spinning Around|Kylie Minogue|Australian|Solo|2000s|Medium
+Love at First Sight|Kylie Minogue|Australian|Solo|2000s|Medium
+Night Fever|Bee Gees|Disco|Solo|1970s|Hard
+How Deep Is Your Love|Bee Gees|Disco|Solo|1970s|Hard
+You Should Be Dancing|Bee Gees|Disco|Solo|1970s|Hard
+More Than a Woman|Bee Gees|Disco|Solo|1970s|Hard
+Hot Stuff|Donna Summer|Disco|Solo|1970s|Hard
+Last Dance|Donna Summer|Disco|Solo|1970s|Hard
+Bad Girls|Donna Summer|Disco|Solo|1970s|Hard
+Boogie Wonderland|Earth Wind & Fire|Disco|Solo|1970s|Medium
+Let's Groove|Earth Wind & Fire|Disco|Solo|1970s|Medium
+Superstition|Stevie Wonder|R&B|Solo|1970s|Hard
+Sir Duke|Stevie Wonder|R&B|Solo|1970s|Hard
+Isn't She Lovely|Stevie Wonder|R&B|Solo|1970s|Hard
+Signed Sealed Delivered I'm Yours|Stevie Wonder|R&B|Solo|1970s|Hard
+Think|Aretha Franklin|R&B|Solo|1960s|Hard
+(You Make Me Feel Like) A Natural Woman|Aretha Franklin|R&B|Solo|1960s|Hard
+Chain of Fools|Aretha Franklin|R&B|Solo|1960s|Hard
+Halo|Beyoncé|R&B|Solo|2000s|Hard
+Irreplaceable|Beyoncé|R&B|Solo|2000s|Hard
+Single Ladies|Beyoncé|R&B|Solo|2000s|Hard
+Crazy in Love|Beyoncé|R&B|Solo|2000s|Hard
+Listen|Beyoncé|R&B|Solo|2000s|Hard
+Umbrella|Rihanna|Pop|Solo|2000s|Medium
+Disturbia|Rihanna|Pop|Solo|2000s|Medium
+Take a Bow|Rihanna|Pop|Solo|2000s|Medium
+Don't Stop the Music|Rihanna|Pop|Solo|2000s|Medium
+Diamonds|Rihanna|Pop|Solo|2010s|Medium
+We Found Love|Rihanna|Pop|Solo|2010s|Medium
+Only Girl (In the World)|Rihanna|Pop|Solo|2010s|Medium
+Stay|Rihanna|Pop|Solo|2010s|Medium
+Fallin'|Alicia Keys|R&B|Solo|2000s|Hard
+If I Ain't Got You|Alicia Keys|R&B|Solo|2000s|Hard
+No One|Alicia Keys|R&B|Solo|2000s|Hard
+Do You Want to Build a Snowman?|Frozen|Musicals|Solo|2010s|Medium
+For the First Time in Forever|Frozen|Musicals|Solo|2010s|Medium
+Circle of Life|The Lion King|Musicals|Solo|1990s|Medium
+Hakuna Matata|The Lion King|Musicals|Solo|1990s|Medium
+Can You Feel the Love Tonight|The Lion King|Musicals|Solo|1990s|Medium
+Under the Sea|The Little Mermaid|Musicals|Solo|1980s|Medium
+Kiss the Girl|The Little Mermaid|Musicals|Solo|1980s|Medium
+I Dreamed a Dream|Les Misérables|Musicals|Solo|1980s|Hard
+On My Own|Les Misérables|Musicals|Solo|1980s|Hard
+Bring Him Home|Les Misérables|Musicals|Solo|1980s|Hard
+This Is Me|The Greatest Showman|Musicals|Solo|2010s|Hard
+Never Enough|The Greatest Showman|Musicals|Solo|2010s|Hard
+A Million Dreams|The Greatest Showman|Musicals|Solo|2010s|Hard
+My Shot|Hamilton|Musicals|Solo|2010s|Hard
+You'll Be Back|Hamilton|Musicals|Solo|2010s|Hard
+Burn|Hamilton|Musicals|Solo|2010s|Hard
+Rewrite the Stars|Zac Efron & Zendaya|Musicals|Duet|2010s|Hard
+Just Give Me a Reason|Pink & Nate Ruess|Pop|Duet|2010s|Medium
+Lucky|Jason Mraz & Colbie Caillat|Pop|Duet|2000s|Medium
+Picture|Kid Rock & Sheryl Crow|Country|Duet|2000s|Medium
+I Got You Babe|Sonny & Cher|Pop|Duet|1960s|Easy
+The Time of My Life|Bill Medley & Jennifer Warnes|Pop|Duet|1980s|Medium
+Suddenly Seymour|Little Shop of Horrors|Musicals|Duet|1980s|Hard
+Can I Have This Dance|High School Musical 3|Musicals|Duet|2000s|Medium
+Señorita|Shawn Mendes & Camila Cabello|Pop|Duet|2010s|Medium`;
+const parse=t=>t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{let a=l.includes('|')?l.split('|'):l.split(',');return {title:a[0]?.trim(),artist:a[1]?.trim()||'Unknown',genre:a[2]?.trim()||'Other',act:/duet/i.test(a[3]||'')?'Duet':'Solo',decade:a[4]?.trim()||'Unclassified',difficulty:a[5]?.trim()||'Unclassified'}}).filter(s=>s.title&&!/^(song|title)$/i.test(s.title));const built=parse(raw),$=id=>document.getElementById(id),key=s=>`${s.title}|${s.artist}`.toLowerCase();let state={names:[],used:[],round:1,custom:[],history:[],pending:null};try{state={...state,...JSON.parse(localStorage.getItem('goldenMicV1')||'{}')}}catch{}const save=()=>{try{localStorage.setItem('goldenMicV1',JSON.stringify(state))}catch{}};const pool=()=>[...new Map(($('library').value==='Built-in'?built:$('library').value==='Custom'?state.custom:[...built,...state.custom]).map(s=>[key(s),s])).values()];const pick=a=>a[Math.floor(Math.random()*a.length)];function el(tag,text){let e=document.createElement(tag);e.textContent=text;return e}function render(){save();$('people').replaceChildren(...state.names.map(n=>{let e=el('span',n);if(state.used.includes(n))e.className='done';return e}));$('rotation').textContent=`Round ${state.round} • ${state.used.length}/${state.names.length} singers completed`;$('count').textContent=`${pool().length} available library entries (${built.length} built-in starter songs)`;let g=$('genre').value;$('genre').replaceChildren(...['All',...new Set(pool().map(s=>s.genre))].map(n=>el('option',n)));if([...$('genre').options].some(o=>o.value===g))$('genre').value=g;$('vol').hidden=$('selection').value!=='Volunteer'||$('mode').value==='Mystery';$('choices').replaceChildren(...state.names.filter(n=>!state.used.includes(n)).map(n=>{let l=el('label','');let c=document.createElement('input');c.type='checkbox';c.value=n;l.append(c,document.createTextNode(' '+n));return l}));$('history').replaceChildren(...state.history.slice().reverse().map(h=>el('p',`${h.names.join(' & ')} — ${h.song.title}${h.score==null?'':` • ${h.score}/30`}`)));let ranks=state.names.map(n=>{let a=state.history.filter(h=>h.names.includes(n)&&h.score!=null);return {n,avg:a.length?a.reduce((s,h)=>s+h.score,0)/a.length:null}}).filter(x=>x.avg!==null).sort((a,b)=>b.avg-a.avg);$('leaderTitle').hidden=!ranks.length;$('leader').replaceChildren(...ranks.map((r,i)=>el('p',`${i+1}. ${r.n} — ${r.avg.toFixed(1)}/30`)));$('draw').disabled=!!state.pending;$('actions').hidden=!state.pending;if(state.pending){let p=state.pending;$('stage').replaceChildren(el('small',p.act.toUpperCase()),el('h2',p.names.join(' & ')),el('h3',p.song.title),el('p',p.song.artist));$('youtube').href='https://www.youtube.com/results?search_query='+encodeURIComponent(p.song.title+' '+p.song.artist+' karaoke lyrics');$('scorebox').hidden=p.mode!=='Competition'}else $('stage').replaceChildren(el('small','THE STAGE IS YOURS'),el('h2','Ready to sing?'))}$('loadVideo').onclick=()=>{let id;try{let u=new URL($('videoUrl').value);if(u.hostname==='youtu.be')id=u.pathname.slice(1);else if(['www.youtube.com','youtube.com','m.youtube.com'].includes(u.hostname))id=u.searchParams.get('v')||u.pathname.split('/')[2]}catch{}if(!/^[\w-]{11}$/.test(id||''))return alert('Paste a valid YouTube video link.');let f=document.createElement('iframe');f.src='https://www.youtube.com/embed/'+id;f.style='width:100%;aspect-ratio:16/9;border:0';f.allowFullscreen=true;f.allow='encrypted-media; fullscreen';$('video').replaceChildren(f);$('video').hidden=false};$('closeVideo').onclick=()=>{$('video').replaceChildren();$('video').hidden=true};function msg(t){$('msg').textContent=t} $('add').onclick=()=>{state.names=[...new Set([...state.names,...$('names').value.split(/[,\n]/).map(n=>n.trim()).filter(Boolean)])];$('names').value='';render()};$('file').onchange=async()=>{if($('file').files[0])$('custom').value=await $('file').files[0].text()};$('import').onclick=()=>{state.custom=[...new Map([...state.custom,...parse($('custom').value)].map(s=>[key(s),s])).values()];$('custom').value='';render()};['library','selection','mode'].forEach(id=>$(id).onchange=render);$('draw').onclick=()=>{msg('');let eligible=state.names.filter(n=>!state.used.includes(n));let mode=$('mode').value,act=$('act').value;if(mode==='Mystery')act=pick(['Solo',...(eligible.length>=2?['Duet']:[]),...(eligible.length>=3?['Group']:[])]);let n=act==='Solo'?1:act==='Duet'?2:3;if(eligible.length<n)return msg('Not enough singers left in this round. Choose a smaller act or add guests.');let names=[];if($('selection').value==='Volunteer'&&mode!=='Mystery'){names=[...$('choices').querySelectorAll('input:checked')].map(c=>c.value);if(names.length!==n)return msg(`Choose ${n} eligible volunteer(s).`)}else{for(let i=0;i<n;i++)names.push(eligible.splice(Math.floor(Math.random()*eligible.length),1)[0])}let songs=pool().filter(s=>!state.history.some(h=>key(h.song)===key(s))&&(mode==='Mystery'||$('genre').value==='All'||s.genre===$('genre').value)&&(mode==='Mystery'||$('decade').value==='All'||s.decade===$('decade').value)&&(mode==='Mystery'||$('difficulty').value==='All'||s.difficulty===$('difficulty').value)&&(act==='Group'||s.act===act));if(!songs.length)return msg('No matching unused songs. Try another genre or performance type.');state.pending={names,song:pick(songs),act,mode};render();$('stage').classList.remove('flash');void $('stage').offsetWidth;$('stage').classList.add('flash');$('stage').scrollIntoView({behavior:'smooth'})};$('complete').onclick=()=>{let p=state.pending;if(!p)return;let score=p.mode==='Competition'?Number($('score').value):null;if(score!==null&&($('score').value===''||score<0||score>30||!Number.isFinite(score)))return msg('Enter a score from 0 to 30.');state.history.push({...p,score});state.used.push(...p.names);if(state.names.every(n=>state.used.includes(n))){state.used=[];state.round++}state.pending=null;$('closeVideo').click();$('videoUrl').value='';render();msg('Performance completed.')};$('pass').onclick=()=>{state.pending=null;$('closeVideo').click();$('videoUrl').value='';render();msg('Passed. Singers and song remain eligible.')};$('reset').onclick=()=>{if(confirm('Clear performance history and restart rotation?')){state.used=[];state.round=1;state.history=[];state.pending=null;$('closeVideo').click();$('videoUrl').value='';render();msg('Night reset.')}};render();</script></html>
